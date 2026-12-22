@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FocusFlow — Productivity Tracker</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    body {
+      color: #ffffff;
+      background-color: #0f172a;
+      transition: background 0.8s ease;
+      overflow-x: hidden;
+    }
+
+    /* Fixed large background watermark text */
+    .bg-watermark {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: clamp(4rem, 14vw, 13rem);
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      color: rgba(255, 255, 255, 0.06);
+      white-space: nowrap;
+      pointer-events: none;
+      user-select: none;
+      z-index: 0;
+      transition: opacity 0.4s ease, transform 0.6s ease;
+    }
+
+    /* Top navigation bar */
+    header {
+      position: fixed;
+      top: 0;
+      width: 100%;
+      padding: 18px 32px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      backdrop-filter: blur(12px);
+      background: rgba(15, 23, 42, 0.45);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      z-index: 10;
+    }
+
+    header h1 {
+      font-size: 1.25rem;
+      letter-spacing: 0.5px;
+    }
+
+    header a {
+      color: #e2e8f0;
+      text-decoration: none;
+      font-size: 0.95rem;
+      margin-left: 20px;
+      transition: color 0.3s;
+    }
+
+    header a:hover {
+      color: #38bdf8;
+    }
+
+    /* Scroll sections */
+    section {
+      position: relative;
+      z-index: 1;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      padding: 100px 24px 60px;
+    }
+
+    /* Scroll reveal animation */
+    .reveal {
+      opacity: 0;
+      transform: translateY(40px) scale(0.96);
+      transition: all 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+      max-width: 780px;
+    }
+
+    .reveal.active {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      font-size: 0.85rem;
+      margin-bottom: 18px;
+    }
+
+    h2 {
+      font-size: clamp(2.2rem, 5vw, 3.8rem);
+      line-height: 1.15;
+      margin-bottom: 18px;
+    }
+
+    p {
+      font-size: 1.1rem;
+      color: rgba(255, 255, 255, 0.82);
+      line-height: 1.7;
+      margin-bottom: 28px;
+    }
+
+    /* 3D tilt glass cards */
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 20px;
+      margin-top: 20px;
+      width: 100%;
+    }
+
+    .card {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 16px;
+      padding: 24px;
+      backdrop-filter: blur(10px);
+      transition: transform 0.3s ease, background 0.3s ease;
+    }
+
+    .card:hover {
+      transform: translateY(-8px) rotateX(4deg);
+      background: rgba(255, 255, 255, 0.14);
+    }
+
+    .card h3 {
+      font-size: 1.2rem;
+      margin-bottom: 8px;
+    }
+
+    .card p {
+      font-size: 0.95rem;
+      margin-bottom: 0;
+    }
+
+    /* Interactive task tracker box */
+    .tracker-box {
+      background: rgba(0, 0, 0, 0.28);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 18px;
+      padding: 24px;
+      width: 100%;
+      max-width: 520px;
+      margin: 0 auto;
+      text-align: left;
+    }
+
+    .input-row {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .input-row input {
+      flex: 1;
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      background: rgba(255, 255, 255, 0.1);
+      color: #fff;
+      outline: none;
+    }
+
+    .input-row input::placeholder {
+      color: rgba(255, 255, 255, 0.6);
+    }
+
+    .btn {
+      padding: 12px 20px;
+      border: none;
+      border-radius: 10px;
+      background: #22c55e;
+      color: #052e16;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.2s, opacity 0.2s;
+    }
+
+    .btn:hover {
+      transform: scale(1.04);
+      opacity: 0.92;
+    }
+
+    ul.task-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    ul.task-list li {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 14px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.08);
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    ul.task-list li.done span {
+      text-decoration: line-through;
+      opacity: 0.55;
+    }
+
+    .del-btn {
+      background: transparent;
+      border: none;
+      color: #fca5a5;
+      font-size: 1rem;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Background text that changes on scroll -->
+  <div class="bg-watermark" id="watermark">FOCUS</div>
+
+  <header>
+    <h1>FocusFlow ⚡</h1>
+    <nav>
+      <a href="#plan">Plan</a>
+      <a href="#track">Track</a>
+      <a href="#grow">Grow</a>
+    </nav>
+  </header>
+
+  <!-- Section 1 -->
+  <section id="hero" data-bg="#0f172a" data-word="FOCUS">
+    <div class="reveal active">
+      <span class="badge">Next-Gen Productivity Tracker</span>
+      <h2>Make Every Day More Focused</h2>
+      <p>Scroll down and watch the background, text, and overall experience adapt smoothly with every section.</p>
+      <a href="#track"><button class="btn">Get Started ↓</button></a>
+    </div>
+  </section>
+
+  <!-- Section 2 -->
+  <section id="plan" data-bg="#1e1b4b" data-word="PLAN">
+    <div class="reveal">
+      <span class="badge">Step 01 • Smart Planning</span>
+      <h2>Break Big Goals Into Small Tasks</h2>
+      <p>Instead of building an endless to-do list, pick your 3 most important tasks each day and finish them without distractions.</p>
+      <div class="cards">
+        <div class="card">
+          <h3>Deep Work</h3>
+          <p>Set distraction-free 45-minute focus sprints to get real work done.</p>
+        </div>
+        <div class="card">
+          <h3>Daily Streaks</h3>
+          <p>Completing tasks consistently builds lasting momentum and strong habits.</p>
+        </div>
+        <div class="card">
+          <h3>Clear Priority</h3>
+          <p>Tackle your highest-impact task first thing every morning.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Section 3 -->
+  <section id="track" data-bg="#064e3b" data-word="TRACK">
+    <div class="reveal">
+      <span class="badge">Step 02 • Live Tracker Demo</span>
+      <h2>Track Today's Tasks Here</h2>
+      <p>Add any task below, and click on it to mark it complete when you're done.</p>
+
+      <div class="tracker-box">
+        <div class="input-row">
+          <input type="text" id="taskInput" placeholder="Write a new task (e.g., Study for 1 hour)..." />
+          <button class="btn" onclick="addTask()">Add</button>
+        </div>
+        <ul class="task-list" id="taskList">
+          <li onclick="toggleTask(this)">
+            <span>Review notes for 30 minutes</span>
+            <button class="del-btn" onclick="deleteTask(event, this)">✕</button>
+          </li>
+          <li onclick="toggleTask(this)">
+            <span>Complete today's top priority project</span>
+            <button class="del-btn" onclick="deleteTask(event, this)">✕</button>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- Section 4 -->
+  <section id="grow" data-bg="#4c0519" data-word="GROW">
+    <div class="reveal">
+      <span class="badge">Step 03 • Consistent Growth</span>
+      <h2>Get 1% Better Every Day</h2>
+      <p>When you keep track of your progress, focus improves naturally and you save hours every week.</p>
+      <a href="#hero"><button class="btn">Back to Top ↑</button></a>
+    </div>
+  </section>
+
+  <script>
+    // Change background color and watermark text on scroll
+    const sections = document.querySelectorAll("section");
+    const watermark = document.getElementById("watermark");
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            // Update background color
+            const bgColor = entry.target.getAttribute("data-bg");
+            document.body.style.backgroundColor = bgColor;
+
+            // Update background watermark text
+            const word = entry.target.getAttribute("data-word");
+            if (watermark.textContent !== word) {
+              watermark.style.opacity = "0";
+              watermark.style.transform = "translate(-50%, -45%) scale(0.95)";
+              setTimeout(() => {
+                watermark.textContent = word;
+                watermark.style.opacity = "1";
+                watermark.style.transform = "translate(-50%, -50%) scale(1)";
+              }, 200);
+            }
+
+            // Reveal section content
+            const revealEl = entry.target.querySelector(".reveal");
+            if (revealEl) revealEl.classList.add("active");
+          }
+        });
+      },
+      { threshold: 0.45 }
+    );
+
+    sections.forEach((sec) => observer.observe(sec));
+
+    // Live task tracker functions
+    function addTask() {
+      const input = document.getElementById("taskInput");
+      const text = input.value.trim();
+      if (!text) return;
+
+      const li = document.createElement("li");
+      li.onclick = function () { toggleTask(li); };
+      li.innerHTML = `<span>${text}</span><button class="del-btn" onclick="deleteTask(event, this)">✕</button>`;
+      document.getElementById("taskList").appendChild(li);
+      input.value = "";
+    }
+
+    function toggleTask(li) {
+      li.classList.toggle("done");
+    }
+
+    function deleteTask(event, btn) {
+      event.stopPropagation();
+      btn.parentElement.remove();
+    }
+  </script>
+</body>
+</html>
